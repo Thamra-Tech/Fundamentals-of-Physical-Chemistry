@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الكيمياء الفيزيائية للمهندس الزراعي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/2.1.2/TweenMax.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- Design notes: A professional and engaging dashboard tailored for agricultural engineers. The design adheres to an "Earthy Serenity" color palette, using shades of green, brown, and beige to evoke a natural, organic feel. The layout is fully responsive, leveraging Tailwind's flex and grid systems to ensure optimal viewing on all devices. Sections are presented as clean, card-like containers with soft shadows and rounded corners. Animations using GSAP are employed subtly to introduce sections as the user scrolls, creating a smooth, polished user experience. All interactive elements, including charts and simulations, are designed to be intuitive and visually clear, translating complex scientific principles into practical, understandable concepts. The new language toggle adds international usability. -->
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #F8F4EE;
+            color: #333;
+            line-height: 1.6;
+            scroll-behavior: smooth;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        .nav-link {
+            transition: all 0.3s ease-in-out;
+            position: relative;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #5A6D57, #8A9A5B);
+            transition: width 0.3s ease-in-out;
+        }
+        .nav-link.active::after,
+        .nav-link:hover::after {
+            width: 100%;
+        }
+        .card {
+            background-color: #FFF;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+            border-radius: 16px;
+            border: 1px solid #EAE2D7;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s ease-out;
+        }
+        .card.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 2rem auto;
+            height: 400px;
+            max-height: 500px;
+        }
+        .flocculation-container {
+            background: linear-gradient(135deg, #F9F5EC, #FFF);
+            border: 1px solid #EAE2D7;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 800px; /* Constrain max width for design consistency */
+            margin: 0 auto;
+            aspect-ratio: 16 / 9; /* Maintain a consistent aspect ratio */
+            overflow: hidden;
+        }
+        .osmosis-container {
+            background: linear-gradient(135deg, #F9F5EC, #FFF);
+            border: 1px solid #EAE2D7;
+            border-radius: 12px;
+            padding: 1rem;
+            height: 320px;
+        }
+        .soil-particle {
+            transition: all 0.7s ease-in-out;
+            will-change: transform;
+            position: absolute;
+        }
+        .particle-clay {
+            background-color: #8B4513; /* SaddleBrown */
+            border-radius: 50%;
+        }
+        .particle-humus {
+            background-color: #556B2F; /* DarkOliveGreen */
+            border-radius: 50%;
+        }
+        .salt-particle {
+            background-color: #A3A3A3;
+            border-radius: 2px;
+        }
+        .water-particle {
+            background-color: #3B82F6;
+            border-radius: 50%;
+        }
+        .tooltip-custom {
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 8px;
+            pointer-events: none;
+            position: fixed; /* Use fixed for better positioning */
+            z-index: 10;
+            white-space: pre-wrap;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            transform: translate(-50%, calc(-100% - 15px));
+            font-size: 0.9rem;
+            max-width: 300px;
+            text-align: right;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .salinity-track {
+            background-color: #E2E8F0;
+            height: 8px;
+            border-radius: 4px;
+        }
+        .salinity-thumb {
+            background: linear-gradient(45deg, #5A6D57, #8A9A5B);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            transition: transform 0.2s ease;
+        }
+        .salinity-thumb:hover {
+            transform: scale(1.1);
+        }
+        .diagram-info {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 1rem;
+            padding: 0.5rem;
+            background-color: #FDFBF5;
+            border-radius: 8px;
+            border: 1px solid #EAE2D7;
+            text-align: center;
+        }
+        .language-dropdown-menu {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 8px 0;
+            width: 120px;
+            z-index: 20;
+            list-style: none;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .language-dropdown-menu.active {
+            display: block;
+            opacity: 1;
+            transform: translateX(-50%) translateY(5px);
+        }
+        .language-dropdown-menu li {
+            padding: 8px 16px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 600;
+            color: #5A6D57;
+            transition: background-color 0.2s ease;
+        }
+        .language-dropdown-menu li:hover {
+            background-color: #F8F4EE;
+        }
+        [dir="rtl"] .language-dropdown-menu {
+            right: 50%;
+            left: auto;
+            transform: translateX(50%);
+        }
+        [dir="rtl"] .tooltip-custom {
+            text-align: right;
+            transform: translate(50%, calc(-100% - 15px));
+        }
+        
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header and Navigation -->
+    <header class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="container flex flex-col md:flex-row justify-between items-center py-4">
+            <div class="flex items-center space-x-2 space-x-reverse mb-4 md:mb-0">
+                <span class="text-3xl">🌱</span>
+                <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#8A9A5B] to-[#5A6D57] site-title">
+                    دليل المهندس الزراعي
+                </h1>
+            </div>
+            <nav class="flex flex-wrap justify-center md:space-x-4 md:space-x-reverse nav-links-container">
+                <a href="#home" class="nav-link text-gray-700 font-semibold px-4 py-2 active" data-lang-key="nav-home">الرئيسية</a>
+                <a href="#thermo" class="nav-link text-gray-700 font-semibold px-4 py-2" data-lang-key="nav-thermo">الطاقة</a>
+                <a href="#diffusion" class="nav-link text-gray-700 font-semibold px-4 py-2" data-lang-key="nav-diffusion">تغذية النبات</a>
+                <a href="#colloids" class="nav-link text-gray-700 font-semibold px-4 py-2" data-lang-key="nav-colloids">فيزياء التربة</a>
+                <a href="#challenges" class="nav-link text-gray-700 font-semibold px-4 py-2" data-lang-key="nav-challenges">التحديات</a>
+                <a href="#recommendations" class="nav-link text-gray-700 font-semibold px-4 py-2" data-lang-key="nav-recommendations">توصيات</a>
+            </nav>
+            <!-- Language Selector Dropdown -->
+            <div class="relative mt-4 md:mt-0 ml-0 md:ml-4">
+                <button id="language-toggle" class="flex items-center space-x-2 space-x-reverse bg-gray-200 px-3 py-2 rounded-full hover:bg-gray-300 transition-colors">
+                    <i class="fas fa-globe"></i>
+                    <span id="current-lang-text">العربية</span>
+                    <i class="fas fa-caret-down text-sm"></i>
+                </button>
+                <ul id="language-dropdown" class="language-dropdown-menu">
+                    <li data-lang="ar">العربية</li>
+                    <li data-lang="en">English</li>
+                </ul>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Sections -->
+    <main class="bg-gray-100 min-h-screen">
+        <div class="container">
+
+            <!-- Home Section -->
+            <section id="home" class="card">
+                <div class="flex flex-col md:flex-row-reverse items-center justify-between">
+                    <div class="md:w-2/3 text-content">
+                        <h2 class="text-3xl md:text-4xl font-extrabold text-gray-800 mb-4 bg-clip-text text-transparent bg-gradient-to-r from-[#8A9A5B] to-[#5A6D57]" data-lang-key="home-title">
+                            من النظرية إلى الممارسة في الهندسة الزراعية 👨‍🌾
+                        </h2>
+                        <p class="text-base md:text-lg text-gray-600 mb-4" data-lang-key="home-paragraph">
+                            يُعد دور المهندس الزراعي في إدارة النظم الإنتاجية المعقدة في الحقل أمرًا محوريًا لتحقيق الأمن الغذائي والاستدامة. هذا التطبيق التفاعلي يربط المبادئ الأساسية للكيمياء الفيزيائية بالممارسات الميدانية اليومية. استكشف الأقسام المختلفة لفهم كيف يمكن ترجمة هذه القوى الأساسية إلى حلول قابلة للتطبيق لتحسين إنتاجية المحاصيل وكفاءة الموارد.
+                        </p>
+                    </div>
+                    <div class="md:w-1/3 flex justify-center md:justify-end">
+                        <span class="text-7xl md:text-9xl transform -rotate-12">🧪</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Thermodynamics Section -->
+            <section id="thermo" class="card">
+                <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6 text-center" data-lang-key="thermo-title">الطاقة في المزرعة 🌡️</h2>
+                <p class="text-base md:text-lg text-gray-600 mb-8 text-center" data-lang-key="thermo-paragraph">الديناميكا الحرارية هي علم تحولات الطاقة. المزرعة بأكملها، أو حتى نبتة واحدة، يمكن اعتبارها نظامًا ديناميكيًا حراريًا. فهم هذه القوانين يساعد في إدارة البيوت المحمية، حرارة التربة، وكفاءة استخدام الطاقة بشكل عام.</p>
+                <div class="grid md:grid-cols-2 gap-8 text-content">
+                    <div class="p-6 bg-[#FDFBF5] rounded-xl border border-[#EAE2D7] shadow-sm">
+                        <div class="flex items-center space-x-2 space-x-reverse mb-3">
+                            <span class="text-3xl md:text-4xl">💡</span>
+                            <h4 class="font-bold text-lg md:text-xl text-[#5A6D57]" data-lang-key="thermo-law1-title">القانون الأول: حفظ الطاقة</h4>
+                        </div>
+                        <p class="text-sm md:text-base text-gray-600" data-lang-key="thermo-law1-paragraph">الطاقة لا تفنى ولا تستحدث، بل تتحول. في عملية البناء الضوئي، تتحول الطاقة الضوئية إلى طاقة كيميائية. جزء من هذه الطاقة يُفقد دائمًا كحرارة، مما يفسر عدم وجود كفاءة 100%.</p>
+                    </div>
+                    <div class="p-6 bg-[#FDFBF5] rounded-xl border border-[#EAE2D7] shadow-sm">
+                        <div class="flex items-center space-x-2 space-x-reverse mb-3">
+                            <span class="text-3xl md:text-4xl">🔄</span>
+                            <h4 class="font-bold text-lg md:text-xl text-[#5A6D57]" data-lang-key="thermo-law2-title">القانون الثاني: زيادة الفوضى (الإنتروبيا)</h4>
+                        </div>
+                        <p class="text-sm md:text-base text-gray-600" data-lang-key="thermo-law2-paragraph">العمليات الطبيعية تتجه نحو زيادة الفوضى. الحرارة تنتقل دائمًا من الجسم الساخن إلى البارد. هذا يفسر فقدان الحرارة من البيوت المحمية أو انتقالها من التربة الدافئة إلى الهواء.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Diffusion Section - Enhanced with better tooltip -->
+            <section id="diffusion" class="card">
+                <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6 text-center" data-lang-key="diffusion-title">آليات تغذية النبات 🥕</h2>
+                <p class="text-base md:text-lg text-gray-600 mb-8 text-center" data-lang-key="diffusion-paragraph">يمتص النبات المغذيات من التربة عبر آليات مختلفة. الانتشار هو الأهم للعناصر بطيئة الحركة مثل الفوسفور والبوتاسيوم. حرك مؤشر الماوس فوق الأعمدة في الرسم البياني لاكتشاف المزيد عن كل عنصر.</p>
+                <div class="chart-container">
+                    <canvas id="nutrientUptakeChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Colloids Section - Enhanced with more realistic simulation -->
+            <section id="colloids" class="card">
+                <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6 text-center" data-lang-key="colloids-title">بنية التربة 🔬</h2>
+                <p class="text-base md:text-lg text-gray-600 mb-8 text-center" data-lang-key="colloids-paragraph">غرويات التربة (الطين والدبال) هي الجزء الأكثر نشاطًا. بنية التربة تعتمد على ما إذا كانت هذه الغرويات متجمعة أم متشتتة. جرب التبديل بين الحالتين لتفهم الفرق.</p>
+                <div class="flex flex-col items-center w-full">
+                    <div class="flex justify-center items-center mb-6 text-content">
+                        <span id="dispersion-text" class="font-semibold text-gray-600 mr-4 transition-colors" data-lang-key="colloids-dispersion">تشتت (تربة صودية)</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="flocculation-toggle" class="sr-only peer">
+                            <div class="w-14 h-7 bg-red-400 rounded-full peer-focus:outline-none peer-checked:bg-green-500 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all after:ease-in-out peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
+                        </label>
+                        <span id="flocculation-text" class="font-semibold text-gray-600 ml-4 transition-colors" data-lang-key="colloids-flocculation">تجمع (تربة جيدة)</span>
+                    </div>
+                    <div class="flocculation-container relative rounded-xl overflow-hidden">
+                        <canvas id="flocculationCanvas" class="w-full h-full"></canvas>
+                    </div>
+                    <div id="flocculation-info" class="diagram-info mt-4">
+                        <p data-lang-key="flocculation-info-text"><strong>حالة التشتت:</strong> جسيمات الطين والدبال متباعدة وتتحرك بحرية. هذا يؤدي إلى تربة ضعيفة البنية، رديئة التهوية والصرف.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Challenges Section - Enhanced with continuous simulation -->
+            <section id="challenges" class="card">
+                <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6 text-center" data-lang-key="challenges-title">الضغط الاسموزي وتحديات الملوحة 💧</h2>
+                <p class="text-base md:text-lg text-gray-600 mb-8 text-center" data-lang-key="challenges-paragraph">الضغط الاسموزي هو القوة الناتجة عن اختلاف تركيز الأملاح عبر غشاء. في التربة المالحة، يصبح من الصعب على النبات امتصاص الماء. حرك شريط التمرير لترى كيف تؤثر الملوحة على حركة الماء داخل النبات.</p>
+                <div class="flex flex-col items-center text-content">
+                    <div class="mb-6 w-full md:w-2/3">
+                        <label for="salinity-slider" class="block mb-2 font-semibold text-gray-700" data-lang-key="salinity-label">مستوى الملوحة:</label>
+                        <input id="salinity-slider" type="range" min="0" max="100" value="0" class="w-full h-2 rounded-lg appearance-none cursor-pointer salinity-track">
+                    </div>
+                    <div class="osmosis-container flex w-full md:w-2/3 rounded-xl overflow-hidden border border-gray-300">
+                        <div id="root-side" class="w-1/2 relative p-4 bg-gradient-to-l from-transparent to-lime-200">
+                            <h4 class="text-center font-bold text-[#5A6D57] mb-4" data-lang-key="root-side-title">داخل الجذر</h4>
+                        </div>
+                        <div class="membrane w-2 bg-gray-400 relative"></div>
+                        <div id="soil-side" class="w-1/2 relative p-4 bg-gradient-to-r from-transparent to-yellow-200">
+                            <h4 class="text-center font-bold text-[#5A6D57] mb-4" data-lang-key="soil-side-title">محلول التربة</h4>
+                        </div>
+                    </div>
+                    <div id="osmosis-info" class="mt-6 w-full md:w-2/3 text-center text-gray-600">
+                        <p data-lang-key="osmosis-info-text-0">عندما يكون تركيز الملح منخفضًا، ينتقل الماء بسهولة إلى الجذر.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recommendations Section -->
+            <section id="recommendations" class="card">
+                <h2 class="text-2xl md:text-3xl font-bold text-gray-800 mb-6 text-center" data-lang-key="recommendations-title">توصيات عملية 💡</h2>
+                <ul class="space-y-6 text-base md:text-lg text-gray-700 text-content">
+                    <li class="flex items-start">
+                        <span class="text-xl md:text-2xl mr-4 flex-shrink-0">📝</span>
+                        <p data-lang-key="rec-1"><strong>فحص التربة الدوري:</strong> أداة أساسية لفهم خصائص المزرعة. ركز على قياسات السعة التبادلية الكاتيونية (CEC)، الملوحة (EC)، ونسبة الصوديوم المتبادل (ESP) لاتخاذ قرارات دقيقة.</p>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-xl md:text-2xl mr-4 flex-shrink-0">🍂</span>
+                        <p data-lang-key="rec-2"><strong>إدارة المادة العضوية:</strong> إضافة الكمبوست والمخلفات الزراعية هو أفضل استثمار في التربة. الدبال يحسن الخصوبة، الاحتفاظ بالماء، وبنية التربة.</p>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-xl md:text-2xl mr-4 flex-shrink-0">🧠</span>
+                        <p data-lang-key="rec-3"><strong>النظرية أولاً، ثم العمل:</strong> المهندس المحترف يبني قراراته على فهم علمي. هذا يمكنك من التنبؤ بالنتائج، حل المشكلات من جذورها، وتحقيق استدامة الموارد.</p>
+                    </li>
+                </ul>
+            </section>
+
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-[#5A6D57] text-white py-6 mt-8">
+        <div class="container text-center">
+            <p  class="text-sm md:text-base mb-4">
+                صنع بواسطة
+                <a href="https://ahmadtawheed.github.io/portfolio/?fbclid=IwY2xjawMSVYRleHRuA2FlbQIxMQABHqi20FKx9hnvzfAtt2TNe4Hnx3K0shjmlJadwnP3W0FmTSyeY8n7df2R50E6_aem_aqbwjdMgPv09VcE_aqAtLw">
+                    <span class="text-white font-bold cursor-pointer">
+                        أحمد توحيد
+                    </span>
+                </a>
+            </p>
+            <div class="flex justify-center gap-5 text-xl">
+                <a href="https://www.linkedin.com/in/ahmed-tawheed-165335252?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app" target="_blank" class="hover:text-[#8A9A5B] transition-colors"><i class="fab fa-linkedin"></i></a>
+                <a href="https://www.instagram.com/ahmadtaw7eed?igsh=MWxscHEzZDF1eDg4Yw==" target="_blank" class="hover:text-[#8A9A5B] transition-colors"><i class="fab fa-instagram"></i></a>
+                <a href="https://www.facebook.com/profile.php?id=61579471070182&mibextid=ZbWKwL" target="_blank" class="hover:text-[#8A9A5B] transition-colors"><i class="fab fa-facebook-f"></i></a>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Custom tooltip HTML element -->
+    <div id="tooltip-custom" class="tooltip-custom hidden"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- General Setup & Language Translation ---
+            
+            // Translation data object
+            const translations = {
+                'ar': {
+                    'site-title': 'دليل المهندس الزراعي',
+                    'nav-home': 'الرئيسية',
+                    'nav-thermo': 'الطاقة',
+                    'nav-diffusion': 'تغذية النبات',
+                    'nav-colloids': 'فيزياء التربة',
+                    'nav-challenges': 'التحديات',
+                    'nav-recommendations': 'توصيات',
+                    'home-title': 'من النظرية إلى الممارسة في الهندسة الزراعية 👨‍🌾',
+                    'home-paragraph': 'يُعد دور المهندس الزراعي في إدارة النظم الإنتاجية المعقدة في الحقل أمرًا محوريًا لتحقيق الأمن الغذائي والاستدامة. هذا التطبيق التفاعلي يربط المبادئ الأساسية للكيمياء الفيزيائية بالممارسات الميدانية اليومية. استكشف الأقسام المختلفة لفهم كيف يمكن ترجمة هذه القوى الأساسية إلى حلول قابلة للتطبيق لتحسين إنتاجية المحاصيل وكفاءة الموارد.',
+                    'thermo-title': 'الطاقة في المزرعة 🌡️',
+                    'thermo-paragraph': 'الديناميكا الحرارية هي علم تحولات الطاقة. المزرعة بأكملها، أو حتى نبتة واحدة، يمكن اعتبارها نظامًا ديناميكيًا حراريًا. فهم هذه القوانين يساعد في إدارة البيوت المحمية، حرارة التربة، وكفاءة استخدام الطاقة بشكل عام.',
+                    'thermo-law1-title': 'القانون الأول: حفظ الطاقة',
+                    'thermo-law1-paragraph': 'الطاقة لا تفنى ولا تستحدث، بل تتحول. في عملية البناء الضوئي، تتحول الطاقة الضوئية إلى طاقة كيميائية. جزء من هذه الطاقة يُفقد دائمًا كحرارة، مما يفسر عدم وجود كفاءة 100%.',
+                    'thermo-law2-title': 'القانون الثاني: زيادة الفوضى (الإنتروبيا)',
+                    'thermo-law2-paragraph': 'العمليات الطبيعية تتجه نحو زيادة الفوضى. الحرارة تنتقل دائمًا من الجسم الساخن إلى البارد. هذا يفسر فقدان الحرارة من البيوت المحمية أو انتقالها من التربة الدافئة إلى الهواء.',
+                    'diffusion-title': 'آليات تغذية النبات 🥕',
+                    'diffusion-paragraph': 'يمتص النبات المغذيات من التربة عبر آليات مختلفة. الانتشار هو الأهم للعناصر بطيئة الحركة مثل الفوسفور والبوتاسيوم. حرك مؤشر الماوس فوق الأعمدة في الرسم البياني لاكتشاف المزيد عن كل عنصر.',
+                    'colloids-title': 'بنية التربة 🔬',
+                    'colloids-paragraph': 'غرويات التربة (الطين والدبال) هي الجزء الأكثر نشاطًا. بنية التربة تعتمد على ما إذا كانت هذه الغرويات متجمعة أم متشتتة. جرب التبديل بين الحالتين لتفهم الفرق.',
+                    'colloids-dispersion': 'تشتت (تربة صودية)',
+                    'colloids-flocculation': 'تجمع (تربة جيدة)',
+                    'flocculation-info-text': '<strong>حالة التشتت:</strong> جسيمات الطين والدبال متباعدة وتتحرك بحرية. هذا يؤدي إلى تربة ضعيفة البنية، رديئة التهوية والصرف.',
+                    'flocculation-info-text-floc': '<strong>حالة التجمع:</strong> جسيمات الطين والدبال متماسكة في تجمعات كبيرة. هذا يُعرف بـ"البنية الجيدة" ويحسن الصرف، التهوية، واحتفاظ الماء في التربة.',
+                    'challenges-title': 'الضغط الاسموزي وتحديات الملوحة 💧',
+                    'challenges-paragraph': 'الضغط الاسموزي هو القوة الناتجة عن اختلاف تركيز الأملاح عبر غشاء. في التربة المالحة، يصبح من الصعب على النبات امتصاص الماء. حرك شريط التمرير لترى كيف تؤثر الملوحة على حركة الماء داخل النبات.',
+                    'salinity-label': 'مستوى الملوحة:',
+                    'root-side-title': 'داخل الجذر',
+                    'soil-side-title': 'محلول التربة',
+                    'osmosis-info-text-0': '<strong>ملوحة منخفضة:</strong> ينتقل الماء من محلول التربة إلى داخل الجذر بسهولة لأن تركيز الأملاح أقل في التربة. هذا هو الوضع المثالي للنبات.',
+                    'osmosis-info-text-20': '<strong>ملوحة متوسطة:</strong> يزداد الضغط الاسموزي في محلول التربة، مما يقلل من سرعة امتصاص الماء. قد يبدأ النبات في الشعور بإجهاد مائي.',
+                    'osmosis-info-text-60': '<strong>ملوحة مرتفعة:</strong> الضغط الاسموزي في التربة أعلى بكثير من الجذر. يجد النبات صعوبة بالغة في امتصاص الماء وقد يبدأ في فقدان الماء من خلاياه إلى التربة (السمية الملحية).',
+                    'recommendations-title': 'توصيات عملية 💡',
+                    'rec-1': '<strong>فحص التربة الدوري:</strong> أداة أساسية لفهم خصائص المزرعة. ركز على قياسات السعة التبادلية الكاتيونية (CEC)، الملوحة (EC)، ونسبة الصوديوم المتبادل (ESP) لاتخاذ قرارات دقيقة.',
+                    'rec-2': '<strong>إدارة المادة العضوية:</strong> إضافة الكمبوست والمخلفات الزراعية هو أفضل استثمار في التربة. الدبال يحسن الخصوبة، الاحتفاظ بالماء، وبنية التربة.',
+                    'rec-3': '<strong>النظرية أولاً، ثم العمل:</strong> المهندس المحترف يبني قراراته على فهم علمي. هذا يمكنك من التنبؤ بالنتائج، حل المشكلات من جذورها، وتحقيق استدامة الموارد.',
+                    'tooltip-N': '<strong>Function:</strong> A key component of proteins and chlorophyll. Ensures strong vegetative growth. <br><strong>Uptake Mechanism:</strong> Primarily through <strong>Mass Flow</strong> with water. Dissolved nitrogen moves towards the roots with the flow of irrigation or rain water.',
+                    'tooltip-P': '<strong>Function:</strong> Vital for energy transfer (ATP) and root growth. <br><strong>Uptake Mechanism:</strong> Mainly through <strong>Diffusion</strong>. Phosphorus is poorly mobile in soil, so it must diffuse from areas of high concentration (near soil particles) to areas of low concentration (the root surface).',
+                    'tooltip-K': '<strong>Function:</strong> Regulates the opening and closing of stomata, and activates enzymes. <br><strong>Uptake Mechanism:</strong> Highly dependent on <strong>Diffusion</strong>. Like phosphorus, potassium does not move easily and requires a high concentration in the soil near the roots.',
+                    'tooltip-Ca': '<strong>Function:</strong> A key component of cell walls, strengthening the plant structure. <br><strong>Uptake Mechanism:</strong> <strong>Mass Flow</strong> and <strong>Root Interception</strong>. It moves with the water flow and is readily available in the soil solution.',
+                    'tooltip-Mg': '<strong>Function:</strong> The central component of the chlorophyll molecule, essential for photosynthesis. <br><strong>Uptake Mechanism:</strong> <strong>Mass Flow</strong> and <strong>Root Interception</strong>. Absorbed in the same way as calcium, as it moves with water towards the root.',
+                    'nutrient-labels': ['Nitrogen (N)', 'Phosphorus (P)', 'Potassium (K)', 'Calcium (Ca)', 'Magnesium (Mg)'],
+                    'ar_tooltip-N': '<strong>الوظيفة:</strong> مكون أساسي للبروتينات والكلوروفيل. يضمن نموًا خضريًا قويًا. <br><strong>آلية الامتصاص:</strong> بشكل رئيسي عبر <strong>التدفق الكتلي</strong> مع الماء. يتحرك النيتروجين الذائب في محلول التربة باتجاه الجذور مع حركة ماء الري أو الأمطار.',
+                    'ar_tooltip-P': '<strong>الوظيفة:</strong> حيوي لنقل الطاقة (ATP) ونمو الجذور. <br><strong>آلية الامتصاص:</strong> بشكل أساسي عبر <strong>الانتشار</strong>. الفوسفور قليل الحركة في التربة، لذا يجب أن ينتشر من مناطق التركيز المرتفع (قرب حبيبات التربة) إلى مناطق التركيز المنخفض (سطح الجذر).',
+                    'ar_tooltip-K': '<strong>الوظيفة:</strong> ينظم فتح وغلق الثغور، وينشط الإنزيمات. <br><strong>آلية الامتصاص:</strong> يعتمد بشكل كبير على <strong>الانتشار</strong>. مثل الفوسفور، لا يتحرك البوتاسيوم بسهولة، ويتطلب تركيزًا مرتفعًا في التربة القريبة من الجذور.',
+                    'ar_tooltip-Ca': '<strong>الوظيفة:</strong> مكون أساسي لجدران الخلايا، ويقوي البنية النباتية. <br><strong>آلية الامتصاص:</strong> <strong>التدفق الكتلي</strong> و<strong>اعتراض الجذور</strong>. ينتقل مع حركة الماء ويتوفر بكثرة في محلول التربة.',
+                    'ar_tooltip-Mg': '<strong>الوظيفة:</strong> المكون المركزي لجزيء الكلوروفيل، أساسي لعملية البناء الضوئي. <br><strong>آلية الامتصاص:</strong> <strong>التدفق الكتلي</strong> و<strong>اعتراض الجذور</strong>. يمتص بنفس طريقة الكالسيوم، حيث يتحرك مع الماء نحو الجذر.',
+                    'footer-1' : "صنع بواسطة",
+                    
+                },
+                'en': {
+                    'site-title': 'Agricultural Engineer\'s Guide',
+                    'nav-home': 'Home',
+                    'nav-thermo': 'Energy',
+                    'nav-diffusion': 'Plant Nutrition',
+                    'nav-colloids': 'Soil Physics',
+                    'nav-challenges': 'Challenges',
+                    'nav-recommendations': 'Recommendations',
+                    'home-title': 'From Theory to Practice in Agricultural Engineering 👨‍🌾',
+                    'home-paragraph': 'The role of the agricultural engineer in managing complex field production systems is central to achieving food security and sustainability. This interactive application connects the fundamental principles of physical chemistry with daily field practices. Explore the different sections to understand how these fundamental forces can be translated into viable solutions to improve crop productivity and resource efficiency.',
+                    'thermo-title': 'Energy on the Farm 🌡️',
+                    'thermo-paragraph': 'Thermodynamics is the science of energy transformations. The entire farm, or even a single plant, can be considered a thermodynamic system. Understanding these laws helps in managing greenhouses, soil temperature, and overall energy efficiency.',
+                    'thermo-law1-title': 'First Law: Conservation of Energy',
+                    'thermo-law1-paragraph': 'Energy cannot be created or destroyed, but it can be transformed. In photosynthesis, light energy is converted into chemical energy. A portion of this energy is always lost as heat, which explains why 100% efficiency is not possible.',
+                    'thermo-law2-title': 'Second Law: Increase in Disorder (Entropy)',
+                    'thermo-law2-paragraph': 'Natural processes tend towards increasing disorder. Heat always transfers from a hot body to a cold one. This explains the loss of heat from greenhouses or its transfer from warm soil to the air.',
+                    'colloids-title': 'Soil Structure 🔬',
+                    'colloids-paragraph': 'Soil colloids (clay and humus) are the most active part. Soil structure depends on whether these colloids are flocculated or dispersed. Try switching between the two states to understand the difference.',
+                    'diffusion-title': 'Plant Nutrition Mechanisms 🥕',
+                    'diffusion-paragraph': 'Plants absorb nutrients from the soil through various mechanisms. Diffusion is most important for slow-moving elements like Phosphorus and Potassium. Move your mouse over the bars on the chart to learn more about each element.',
+                    'challenges-title': 'Osmotic Pressure & Salinity Challenges 💧',
+                    'challenges-paragraph': 'Osmotic pressure is the force resulting from a difference in salt concentration across a membrane. In saline soil, it becomes difficult for the plant to absorb water. Move the slider to see how salinity affects water movement inside the plant.',
+                    'salinity-label': 'Salinity Level:',
+                    'root-side-title': 'Inside the Root',
+                    'soil-side-title': 'Soil Solution',
+                    'osmosis-info-text-0': '<strong>Low Salinity:</strong> Water moves easily from the soil solution into the root because the salt concentration is lower in the soil. This is the ideal situation for the plant.',
+                    'osmosis-info-text-20': '<strong>Medium Salinity:</strong> The osmotic pressure in the soil solution increases, reducing the speed of water absorption. The plant may begin to experience water stress.',
+                    'osmosis-info-text-60': '<strong>High Salinity:</strong> The osmotic pressure in the soil is much higher than in the root. The plant finds it extremely difficult to absorb water and may begin to lose water from its cells back to the soil (salt toxicity).',
+                    'recommendations-title': 'Practical Recommendations 💡',
+                    'rec-1': '<strong>Regular Soil Testing:</strong> An essential tool for understanding the farm\'s characteristics. Focus on measurements like Cation Exchange Capacity (CEC), Salinity (EC), and Exchangeable Sodium Percentage (ESP) to make accurate decisions.',
+                    'rec-2': '<strong>Organic Matter Management:</strong> Adding compost and agricultural residues is the best investment in soil. Humus improves fertility, water retention, and soil structure.',
+                    'rec-3': '<strong>Theory First, Then Action:</strong> A professional engineer bases their decisions on a scientific understanding. This enables you to predict outcomes, solve problems at their root, and achieve resource sustainability.',
+                    'tooltip-N': '<strong>Function:</strong> A key component of proteins and chlorophyll. Ensures strong vegetative growth. <br><strong>Uptake Mechanism:</strong> Primarily through <strong>Mass Flow</strong> with water. Dissolved nitrogen moves towards the roots with the flow of irrigation or rain water.',
+                    'tooltip-P': '<strong>Function:</strong> Vital for energy transfer (ATP) and root growth. <br><strong>Uptake Mechanism:</strong> Mainly through <strong>Diffusion</strong>. Phosphorus is poorly mobile in soil, so it must diffuse from areas of high concentration (near soil particles) to areas of low concentration (the root surface).',
+                    'tooltip-K': '<strong>Function:</strong> Regulates the opening and closing of stomata, and activates enzymes. <br><strong>Uptake Mechanism:</strong> Highly dependent on <strong>Diffusion</strong>. Like phosphorus, potassium does not move easily and requires a high concentration in the soil near the roots.',
+                    'tooltip-Ca': '<strong>Function:</strong> A key component of cell walls, strengthening the plant structure. <br><strong>Uptake Mechanism:</strong> <strong>Mass Flow</strong> and <strong>Root Interception</strong>. It moves with the water flow and is readily available in the soil solution.',
+                    'tooltip-Mg': '<strong>Function:</strong> The central component of the chlorophyll molecule, essential for photosynthesis. <br><strong>Uptake Mechanism:</strong> <strong>Mass Flow</strong> and <strong>Root Interception</strong>. Absorbed in the same way as calcium, as it moves with water towards the root.',
+                    'nutrient-labels': ['Nitrogen (N)', 'Phosphorus (P)', 'Potassium (K)', 'Calcium (Ca)', 'Magnesium (Mg)'],
+                    'ar_tooltip-N': '<strong>الوظيفة:</strong> مكون أساسي للبروتينات والكلوروفيل. يضمن نموًا خضريًا قويًا. <br><strong>آلية الامتصاص:</strong> بشكل رئيسي عبر <strong>التدفق الكتلي</strong> مع الماء. يتحرك النيتروجين الذائب في محلول التربة باتجاه الجذور مع حركة ماء الري أو الأمطار.',
+                    'ar_tooltip-P': '<strong>الوظيفة:</strong> حيوي لنقل الطاقة (ATP) ونمو الجذور. <br><strong>آلية الامتصاص:</strong> بشكل أساسي عبر <strong>الانتشار</strong>. الفوسفور قليل الحركة في التربة، لذا يجب أن ينتشر من مناطق التركيز المرتفع (قرب حبيبات التربة) إلى مناطق التركيز المنخفض (سطح الجذر).',
+                    'ar_tooltip-K': '<strong>الوظيفة:</strong> ينظم فتح وغلق الثغور، وينشط الإنزيمات. <br><strong>آلية الامتصاص:</strong> يعتمد بشكل كبير على <strong>الانتشار</strong>. مثل الفوسفور، لا يتحرك البوتاسيوم بسهولة، ويتطلب تركيزًا مرتفعًا في التربة القريبة من الجذور.',
+                    'ar_tooltip-Ca': '<strong>الوظيفة:</strong> مكون أساسي لجدران الخلايا، ويقوي البنية النباتية. <br><strong>آلية الامتصاص:</strong> <strong>التدفق الكتلي</strong> و<strong>اعتراض الجذور</strong>. ينتقل مع حركة الماء ويتوفر بكثرة في محلول التربة.',
+                    'ar_tooltip-Mg': '<strong>الوظيفة:</strong> المكون المركزي لجزيء الكلوروفيل، أساسي لعملية البناء الضوئي. <br><strong>آلية الامتصاص:</strong> <strong>التدفق الكتلي</strong> و<strong>اعتراض الجذور</strong>. يمتص بنفس طريقة الكالسيوم، حيث يتحرك مع الماء نحو الجذر.',
+                    'footer-1' : "Made by",
+                }
+            };
+
+            let currentLang = 'ar';
+            let chartInstance = null;
+            let currentDir = 'rtl';
+            
+            // Function to update the document's language and direction
+            function setLanguage(lang) {
+                currentLang = lang;
+                currentDir = (lang === 'ar') ? 'rtl' : 'ltr';
+                document.documentElement.lang = lang;
+                document.documentElement.dir = currentDir;
+                document.body.dir = currentDir;
+
+                // Update text content based on data-lang-key attribute
+                document.querySelectorAll('[data-lang-key]').forEach(el => {
+                    const key = el.getAttribute('data-lang-key');
+                    if (translations[lang][key]) {
+                        // Check if the element has strong tags or other complex structure
+                        const text = translations[lang][key];
+                        if (el.tagName === 'H4' || el.tagName === 'H2' || el.tagName === 'P' || el.tagName === 'LI' || el.tagName === 'SPAN') {
+                            el.innerHTML = text;
+                        } else {
+                             el.textContent = text;
+                        }
+                    }
+                });
+                document.getElementById('current-lang-text').textContent = (lang === 'ar') ? 'العربية' : 'English';
+                updateChartLabels();
+            }
+
+            // Function to update chart labels based on current language
+            function updateChartLabels() {
+                if (chartInstance) {
+                    chartInstance.data.labels = translations[currentLang]['nutrient-labels'];
+                    // Destroy and recreate chart to apply new settings, including tooltip and direction
+                    chartInstance.destroy();
+                    createNutrientChart();
+                }
+            }
+
+            // --- Navigation & Scroll Animation ---
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('section');
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px 0px -10% 0px',
+                threshold: 0
+            };
+            const sectionObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        TweenMax.to(entry.target, 0.8, {
+                            opacity: 1,
+                            y: 0,
+                            ease: Power2.easeOut,
+                            onComplete: () => entry.target.classList.add('is-visible')
+                        });
+                        navLinks.forEach(link => {
+                            link.classList.remove('active');
+                            if (link.getAttribute('href').includes(entry.target.getAttribute('id'))) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, observerOptions);
+            sections.forEach(section => {
+                sectionObserver.observe(section);
+            });
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = e.target.getAttribute('href').substring(1);
+                    const targetSection = document.getElementById(targetId);
+                    if (targetSection) {
+                        window.scrollTo({
+                            top: targetSection.offsetTop - document.querySelector('header').offsetHeight,
+                            behavior: 'smooth'
+                        });
+                    }
+                });
+            });
+
+            // --- Language Selector Logic ---
+            const langToggleBtn = document.getElementById('language-toggle');
+            const langDropdown = document.getElementById('language-dropdown');
+
+            langToggleBtn.addEventListener('click', () => {
+                langDropdown.classList.toggle('active');
+            });
+
+            langDropdown.addEventListener('click', (e) => {
+                if (e.target.tagName === 'LI') {
+                    const selectedLang = e.target.getAttribute('data-lang');
+                    setLanguage(selectedLang);
+                    langDropdown.classList.remove('active');
+                }
+            });
+
+            // Close dropdown if user clicks outside
+            document.addEventListener('click', (e) => {
+                if (!langToggleBtn.contains(e.target) && !langDropdown.contains(e.target)) {
+                    langDropdown.classList.remove('active');
+                }
+            });
+
+            // --- Nutrient Uptake Chart ---
+            const tooltipCustom = document.getElementById('tooltip-custom');
+
+            const nutrientData = {
+                labels: ['النيتروجين (N)', 'الفوسفور (P)', 'البوتاسيوم (K)', 'الكالسيوم (Ca)', 'المغنيسيوم (Mg)'],
+                datasets: [{
+                    data: [90, 85, 80, 70, 75],
+                    backgroundColor: [
+                        'rgba(138, 154, 91, 0.8)',
+                        'rgba(216, 179, 101, 0.8)',
+                        'rgba(181, 101, 118, 0.8)',
+                        'rgba(128, 153, 171, 0.8)',
+                        'rgba(234, 126, 83, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(138, 154, 91, 1)',
+                        'rgba(216, 179, 101, 1)',
+                        'rgba(181, 101, 118, 1)',
+                        'rgba(128, 153, 171, 1)',
+                        'rgba(234, 126, 83, 1)'
+                    ],
+                    borderWidth: 1,
+                    hoverBackgroundColor: (context) => context.dataset.borderColor[context.dataIndex]
+                }]
+            };
+
+            const getOrCreateTooltip = (chart) => {
+                let tooltipEl = document.getElementById('tooltip-custom');
+                if (!tooltipEl) {
+                    tooltipEl = document.createElement('div');
+                    tooltipEl.id = 'tooltip-custom';
+                    tooltipEl.className = 'tooltip-custom hidden';
+                    document.body.appendChild(tooltipEl);
+                }
+                return tooltipEl;
+            };
+            
+            const tooltip = {
+                external: function(context) {
+                    const tooltipEl = getOrCreateTooltip(context.chart);
+                    const tooltipModel = context.tooltip;
+
+                    if (tooltipModel.opacity === 0) {
+                        tooltipEl.style.opacity = '0';
+                        return;
+                    }
+
+                    if (tooltipModel.body) {
+                        const title = tooltipModel.title ? tooltipModel.title[0] : '';
+                        const langKey = 'ar_tooltip-' + title.split(' ')[0].replace(/[^A-Za-z]/g, '');
+                        
+                        const text = translations[currentLang][langKey];
+                        if (text) {
+                           tooltipEl.innerHTML = text;
+                        }
+                    }
+
+                    const {offsetLeft: positionX, offsetTop: positionY} = context.chart.canvas;
+                    
+                    tooltipEl.style.opacity = '1';
+                    tooltipEl.style.left = positionX + tooltipModel.caretX + 'px';
+                    tooltipEl.style.top = positionY + tooltipModel.caretY + 'px';
+                }
+            };
+            
+            function createNutrientChart() {
+                const nutrientChartCtx = document.getElementById('nutrientUptakeChart').getContext('2d');
+                chartInstance = new Chart(nutrientChartCtx, {
+                    type: 'bar',
+                    data: nutrientData,
+                    options: {
+                        indexAxis: currentDir === 'rtl' ? 'x' : 'y', // Set chart axis based on direction
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: { display: false },
+                                ticks: { font: { size: 14, family: 'Cairo' }, reverse: currentDir === 'rtl' }
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: { display: false }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: tooltip,
+                        }
+                    }
+                });
+            }
+            
+            // --- New Flocculation Simulation with Physics Engine ---
+            const flocculationCanvas = document.getElementById('flocculationCanvas');
+            const flocculationCtx = flocculationCanvas.getContext('2d');
+            const flocculationToggle = document.getElementById('flocculation-toggle');
+            const flocculationInfo = document.getElementById('flocculation-info');
+            const dispersionText = document.getElementById('dispersion-text');
+            const flocculationText = document.getElementById('flocculation-text');
+            
+            let particles = [];
+            const numParticles = 80;
+            let isFlocculated = false;
+            let animationFrameId;
+
+            class Particle {
+                constructor(x, y, radius, color) {
+                    this.x = x;
+                    this.y = y;
+                    this.radius = radius;
+                    this.color = color;
+                    this.vx = (Math.random() - 0.5) * 1.5;
+                    this.vy = (Math.random() - 0.5) * 1.5;
+                }
+
+                draw() {
+                    flocculationCtx.beginPath();
+                    flocculationCtx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    flocculationCtx.fillStyle = this.color;
+                    flocculationCtx.fill();
+                    flocculationCtx.closePath();
+                }
+
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                }
+            }
+
+            function createNewParticles() {
+                particles = [];
+                const width = flocculationCanvas.width;
+                const height = flocculationCanvas.height;
+
+                // Create clay particles
+                for (let i = 0; i < numParticles * 0.7; i++) {
+                    const radius = 3 + Math.random() * 2;
+                    const x = radius + Math.random() * (width - 2 * radius);
+                    const y = radius + Math.random() * (height - 2 * radius);
+                    particles.push(new Particle(x, y, radius, '#8B4513'));
+                }
+
+                // Create humus particles
+                for (let i = 0; i < numParticles * 0.3; i++) {
+                    const radius = 5 + Math.random() * 3;
+                    const x = radius + Math.random() * (width - 2 * radius);
+                    const y = radius + Math.random() * (height - 2 * radius);
+                    particles.push(new Particle(x, y, radius, '#556B2F'));
+                }
+            }
+
+            function handlePhysics() {
+                const width = flocculationCanvas.width;
+                const height = flocculationCanvas.height;
+                const center = { x: width / 2, y: height / 2 };
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p1 = particles[i];
+                    p1.update();
+
+                    // Boundary collision
+                    if (p1.x + p1.radius > width || p1.x - p1.radius < 0) {
+                        p1.vx *= -1;
+                    }
+                    if (p1.y + p1.radius > height || p1.y - p1.radius < 0) {
+                        p1.vy *= -1;
+                    }
+
+                    if (isFlocculated) {
+                        // Flocculation (attraction to center)
+                        const dx = center.x - p1.x;
+                        const dy = center.y - p1.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (dist > 5) {
+                            p1.vx += dx * 0.005;
+                            p1.vy += dy * 0.005;
+                        }
+                    } else {
+                        // Dispersion (repulsion from other particles)
+                        for (let j = i + 1; j < particles.length; j++) {
+                            const p2 = particles[j];
+                            const dx = p1.x - p2.x;
+                            const dy = p1.y - p2.y;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            const minDistance = p1.radius + p2.radius;
+
+                            if (dist < minDistance * 3 && dist > 0) {
+                                const force = 0.05 / (dist / minDistance);
+                                p1.vx += (dx / dist) * force;
+                                p1.vy += (dy / dist) * force;
+                                p2.vx -= (dx / dist) * force;
+                                p2.vy -= (dy / dist) * force;
+                            }
+                        }
+                    }
+                    
+                    // Apply some damping to velocities
+                    p1.vx *= 0.99;
+                    p1.vy *= 0.99;
+                }
+            }
+
+            function renderSimulation() {
+                flocculationCtx.clearRect(0, 0, flocculationCanvas.width, flocculationCanvas.height);
+                particles.forEach(p => p.draw());
+            }
+
+            function gameLoop() {
+                handlePhysics();
+                renderSimulation();
+                animationFrameId = requestAnimationFrame(gameLoop);
+            }
+
+            function resizeFlocculationCanvas() {
+                flocculationCanvas.width = flocculationCanvas.offsetWidth;
+                flocculationCanvas.height = flocculationCanvas.offsetHeight;
+                createNewParticles();
+            }
+
+            flocculationToggle.addEventListener('change', (e) => {
+                isFlocculated = e.target.checked;
+                if (isFlocculated) {
+                    flocculationText.style.color = '#5A6D57';
+                    dispersionText.style.color = '#888';
+                    flocculationInfo.innerHTML = translations[currentLang]['flocculation-info-text-floc'];
+                } else {
+                    flocculationText.style.color = '#888';
+                    dispersionText.style.color = '#5A6D57';
+                    flocculationInfo.innerHTML = translations[currentLang]['flocculation-info-text'];
+                }
+            });
+
+            // Initial setup for the new simulation
+            window.addEventListener('resize', resizeFlocculationCanvas);
+            resizeFlocculationCanvas();
+            gameLoop();
+            
+            // --- Osmosis Simulation ---
+            const salinitySlider = document.getElementById('salinity-slider');
+            const rootSide = document.getElementById('root-side');
+            const soilSide = document.getElementById('soil-side');
+            const osmosisInfo = document.getElementById('osmosis-info');
+            const numWaterParticles = 20;
+            const numSaltParticles = 40;
+            let waterParticles = [];
+            let saltParticles = [];
+            let osmosisAnimationFrameId;
+
+            function createOsmosisParticles() {
+                // Clear existing particles
+                waterParticles.forEach(p => p.remove());
+                saltParticles.forEach(p => p.remove());
+                waterParticles = [];
+                saltParticles = [];
+
+                for (let i = 0; i < numWaterParticles; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'water-particle absolute w-2 h-2 rounded-full';
+                    rootSide.appendChild(p);
+                    TweenMax.set(p, { x: Math.random() * (rootSide.offsetWidth - 20) + 10, y: Math.random() * (rootSide.offsetHeight - 20) + 10 });
+                    waterParticles.push(p);
+                }
+                for (let i = 0; i < numSaltParticles; i++) {
+                    const p = document.createElement('div');
+                    p.className = 'salt-particle absolute w-2 h-2 rounded-sm';
+                    soilSide.appendChild(p);
+                    TweenMax.set(p, { x: Math.random() * (soilSide.offsetWidth - 20) + 10, y: Math.random() * (soilSide.offsetHeight - 20) + 10 });
+                    saltParticles.push(p);
+                }
+            }
+
+            // Animation loop for osmosis particles
+            function animateOsmosis() {
+                const salinity = parseInt(salinitySlider.value);
+                const waterMoveRate = 0.5 - (salinity / 200); // Higher salinity -> slower movement
+                const waterThreshold = Math.min(Math.floor(numWaterParticles * (salinity / 100)), numWaterParticles);
+                
+                // Animate water particles
+                waterParticles.forEach((p, i) => {
+                    const currentX = p._gsTransform.x;
+                    const currentY = p._gsTransform.y;
+                    const isInsideRoot = p.parentNode === rootSide;
+
+                    // Random subtle movement
+                    if (Math.random() > 0.95) {
+                        TweenMax.to(p, 1, { x: currentX + (Math.random() - 0.5) * 5, y: currentY + (Math.random() - 0.5) * 5, ease: Power0.easeNone });
+                    }
+
+                    // Osmosis movement from soil to root
+                    if (isInsideRoot && i >= waterThreshold && Math.random() < 0.005) {
+                         TweenMax.to(p, 1, {
+                            x: Math.random() * (soilSide.offsetWidth - 20) + 10,
+                            y: Math.random() * (soilSide.offsetHeight - 20) + 10,
+                            ease: Power1.easeOut,
+                            onComplete: () => soilSide.appendChild(p)
+                        });
+                    }
+                    if (!isInsideRoot && i < waterThreshold && Math.random() < waterMoveRate * 0.01) {
+                         TweenMax.to(p, 1, {
+                            x: Math.random() * (rootSide.offsetWidth - 20) + 10,
+                            y: Math.random() * (rootSide.offsetHeight - 20) + 10,
+                            ease: Power1.easeOut,
+                            onComplete: () => rootSide.appendChild(p)
+                        });
+                    }
+                });
+
+                // Update text based on salinity
+                if (salinity < 20) {
+                    osmosisInfo.innerHTML = translations[currentLang]['osmosis-info-text-0'];
+                } else if (salinity < 60) {
+                    osmosisInfo.innerHTML = translations[currentLang]['osmosis-info-text-20'];
+                } else {
+                    osmosisInfo.innerHTML = translations[currentLang]['osmosis-info-text-60'];
+                }
+                osmosisAnimationFrameId = requestAnimationFrame(animateOsmosis);
+            }
+
+            salinitySlider.addEventListener('input', () => {
+                // The animation loop is already running, the slider just changes the parameters
+            });
+            createOsmosisParticles();
+            animateOsmosis();
+
+            // Initial chart creation
+            createNutrientChart();
+
+        });
+    </script>
+</body>
+</html>
